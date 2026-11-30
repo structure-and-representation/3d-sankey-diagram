@@ -2,7 +2,7 @@
 
 サンキーダイアグラムを3Dの水路として描き直す習作です。透明な管の中を粒が流れ、量を「太さ」と「粒の数」の両方で見せます。貯まっている量は水槽で、戻ってくる流れは奥の管で描きます。
 
-公開ページ: https://structure-and-representation.github.io/3d-sankey-diagram/
+公開ページ: https://3d-sankey-diagram.structure-and-representation.com/
 
 ## テーマ
 
