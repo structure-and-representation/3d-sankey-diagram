@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
 <style>
-/* 1画面の水路模型。左に3Dの水路、右に凡例・表・出典。色は「どこまで進んだか」の順序を1色相の濃淡で示す */
+/* 1画面の水路模型。左に3Dの水路、右に凡例・表・出典。色は「どこまで進んだか」の順序を紫1色相の濃淡で示す（茶や黒に寄る色は、管の中で汚水に見えるので使わない） */
 :root{
   color-scheme: light;
   --bg:#e6f0f1;          /* 水面の淡い色（3Dの背景と同じ） */
@@ -17,11 +17,12 @@
   --ink-2:#4a5f68;
   --line:#c3d4d8;
   --glass:#5fa9bb;
-  --d1:#e98a52;          /* 不起訴・家裁送致 */
-  --d2:#d05f1c;          /* 罰金・科料 */
-  --d3:#9c420b;          /* 全部執行猶予 */
-  --d4:#5a2304;          /* 実刑 */
-  --acq:#257de0;         /* 無罪 */
+  --d1:#a08cee;          /* 不起訴・家裁送致 */
+  --d2:#8468e6;          /* 罰金・科料 */
+  --d3:#6847dc;          /* 全部執行猶予 */
+  --d4:#4b2dbd;          /* 実刑 */
+  --acq:#e0601a;         /* 無罪 */
+  --focus:#257de0;
   --etc:#8a9aa0;         /* その他・数え方の差 */
   --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
   --font-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
@@ -46,9 +47,9 @@ button{font:inherit;color:inherit}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .seg button:hover{background:#dfeaec}
 .seg button[aria-pressed="true"]:hover{background:var(--ink)}
-.grp{display:inline-flex;align-items:center;gap:6px}
+.ctl{display:inline-flex;align-items:center;gap:6px}
 .cap{font-size:12px;color:var(--ink-2)}
-:focus-visible{outline:3px solid var(--acq);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 .stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--bg)}
 #gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -107,14 +108,14 @@ a{color:#0b5aa8}
     <div class="controls">
       <span class="clock" id="clock" aria-live="off">1年＝60秒・経過 0.0年</span>
       <button class="btn" id="play" type="button" aria-pressed="false">一時停止</button>
-      <span class="grp"><span class="cap" id="capSpeed">速さ</span>
+      <span class="ctl"><span class="cap" id="capSpeed">速さ</span>
         <span class="seg" id="speedSeg" role="group" aria-labelledby="capSpeed">
           <button type="button" data-speed="1" aria-pressed="true">×1</button>
           <button type="button" data-speed="2" aria-pressed="false">×2</button>
           <button type="button" data-speed="4" aria-pressed="false">×4</button>
         </span>
       </span>
-      <span class="grp"><span class="cap" id="capView">視点</span>
+      <span class="ctl"><span class="cap" id="capView">視点</span>
         <span class="seg" id="viewSeg" role="group" aria-labelledby="capView">
           <button type="button" data-view="naname" aria-pressed="true">斜め</button>
           <button type="button" data-view="yoko" aria-pressed="false">横</button>
