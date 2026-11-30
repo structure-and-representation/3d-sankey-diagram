@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刑事司法の水路</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+/* 1画面の水路模型。左に3Dの水路、右に凡例・表・出典。色は「どこまで進んだか」の順序を1色相の濃淡で示す */
+:root{
+  color-scheme: light;
+  --bg:#e6f0f1;          /* 水面の淡い色（3Dの背景と同じ） */
+  --panel:#f6fafa;
+  --ink:#12242c;
+  --ink-2:#4a5f68;
+  --line:#c3d4d8;
+  --glass:#5fa9bb;
+  --d1:#e98a52;          /* 不起訴・家裁送致 */
+  --d2:#d05f1c;          /* 罰金・科料 */
+  --d3:#9c420b;          /* 全部執行猶予 */
+  --d4:#5a2304;          /* 実刑 */
+  --acq:#257de0;         /* 無罪 */
+  --etc:#8a9aa0;         /* その他・数え方の差 */
+  --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.65}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 348px;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end;justify-content:space-between;padding:14px 20px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.head-text{min-width:0;flex:1 1 420px}
+h1{margin:0;font-family:var(--font-display);font-size:24px;line-height:1.25;letter-spacing:.02em;text-wrap:balance}
+.lead{margin:4px 0 0;color:var(--ink-2);max-width:62em}
+.controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.clock{font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:11.5em}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--ink);background:#fff;border-radius:999px;padding:5px 14px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--ink);color:#fff}
+.btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg button:hover{background:#dfeaec}
+.seg button[aria-pressed="true"]:hover{background:var(--ink)}
+.grp{display:inline-flex;align-items:center;gap:6px}
+.cap{font-size:12px;color:var(--ink-2)}
+:focus-visible{outline:3px solid var(--acq);outline-offset:2px}
+
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--bg)}
+#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;text-align:left;
+  background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:3px 8px 4px;
+  display:flex;flex-direction:column;gap:0;line-height:1.3;max-width:210px;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;bottom:-7px;width:1px;height:7px;background:var(--ink-2)}
+.lab-n{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+.lab-n i{width:9px;height:9px;border-radius:50%;flex:none}
+.lab-v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.lab-v small{font-size:11px;font-weight:500;margin-left:1px}
+.lab-d{display:none;font-size:11.5px;color:var(--ink-2);white-space:normal;width:190px;margin-top:2px}
+.lab:hover,.lab:focus-visible,.lab.on{border-color:var(--ink);z-index:5;background:#fff}
+.lab:hover .lab-d,.lab:focus-visible .lab-d,.lab.on .lab-d{display:block}
+.hint{position:absolute;left:14px;bottom:10px;margin:0;font-size:12px;color:var(--ink-2);background:rgba(246,250,250,.85);padding:2px 8px;border-radius:6px}
+.nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+
+aside{overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:16px 18px 28px;display:flex;flex-direction:column;gap:20px}
+h2{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:var(--ink-2);font-weight:700}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.legend button{width:100%;display:flex;gap:8px;align-items:center;border:1px solid transparent;background:transparent;border-radius:6px;padding:3px 6px;cursor:pointer;text-align:left}
+.legend button:hover,.legend button.on{border-color:var(--ink);background:#fff}
+.legend i{width:12px;height:12px;border-radius:50%;flex:none}
+.legend .n{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:12.5px}
+.read{margin:0;padding-left:1.2em}
+.read li{margin:1px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--ink-2);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{font-weight:700;border-bottom-color:var(--ink-2);padding-top:8px}
+.notes{margin:0;padding-left:1.2em;font-size:12.5px;color:var(--ink-2)}
+.src{margin:0;padding-left:1.2em;font-size:12.5px}
+a{color:#0b5aa8}
+
+@media (max-width:600px){.lab{padding:2px 6px 3px}.lab-n{font-size:10.5px}.lab-v{font-size:13px}.hint{font-size:11px}}
+@media (max-width:900px){
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  .stage{height:68vh;min-height:420px}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="head-text">
+      <h1>刑事司法の水路</h1>
+      <p class="lead">検察が1年間に処理した約78万人（延べ）は、どこで流れを離れるのか。1粒は100人、管の断面積は年あたりの人数に比例します。令和6年の数字です。</p>
+    </div>
+    <div class="controls">
+      <span class="clock" id="clock" aria-live="off">1年＝60秒・経過 0.0年</span>
+      <button class="btn" id="play" type="button" aria-pressed="false">一時停止</button>
+      <span class="grp"><span class="cap" id="capSpeed">速さ</span>
+        <span class="seg" id="speedSeg" role="group" aria-labelledby="capSpeed">
+          <button type="button" data-speed="1" aria-pressed="true">×1</button>
+          <button type="button" data-speed="2" aria-pressed="false">×2</button>
+          <button type="button" data-speed="4" aria-pressed="false">×4</button>
+        </span>
+      </span>
+      <span class="grp"><span class="cap" id="capView">視点</span>
+        <span class="seg" id="viewSeg" role="group" aria-labelledby="capView">
+          <button type="button" data-view="naname" aria-pressed="true">斜め</button>
+          <button type="button" data-view="yoko" aria-pressed="false">横</button>
+          <button type="button" data-view="ue" aria-pressed="false">真上</button>
+          <button type="button" data-view="iriguchi" aria-pressed="false">入口から</button>
+          <button type="button" data-view="tank" aria-pressed="false">水槽</button>
+        </span>
+      </span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="gl" aria-label="刑事司法の流れを、管の中を流れる粒で表した3Dの模型。数値は右の表にあります。"></canvas>
+    <div class="labels" id="labels"></div>
+    <p class="hint">視点は上のボタンで切り替え、ドラッグで回転、ホイールやピンチで拡大。ラベルを押すと、その行き先の粒だけが残ります。</p>
+    <div class="nogl" id="nogl">この端末では3D表示を開始できませんでした。数値は表で確認できます。</div>
+  </div>
+
+  <aside>
+    <section>
+      <h2>粒の色：どこまで進んだか</h2>
+      <ul class="legend" id="legend"></ul>
+    </section>
+    <section>
+      <h2>読み方</h2>
+      <ul class="read">
+        <li>1粒＝100人。1年分が60秒で流れます。</li>
+        <li>管の断面積は、年あたりの人数に比例します。</li>
+        <li>水槽は貯まっている人数、管は流れている人数です。</li>
+        <li>無罪は年96人なので、約1分に1粒だけ通ります。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>数値（令和6年）</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>行き先</th><th class="num">人数</th><th class="num">粒／年</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section>
+      <h2>注意</h2>
+      <ul class="notes">
+        <li>検察の人数は事件単位の延べ人員で、少年を含みます。</li>
+        <li>同じ年の各段階を並べた断面です。同じ人たちを追跡した数字ではありません。</li>
+        <li>検察の起訴と裁判確定は数え方と時期が違い、数が合いません。差の分は「継ぎ目」の輪で灰色の粒が消えます。</li>
+        <li>罰金・科料は、略式請求の管にまとめています。</li>
+        <li>年100人台以下の細い管は、粒が通れる太さまで広げています。</li>
+        <li>再入の割合は令和5年に出所した人の2年以内の値、受刑者数は令和7年の1日平均です。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>出典</h2>
+      <ul class="src">
+        <li><a href="https://www.moj.go.jp/content/001455850.pdf">令和7年版犯罪白書 第2編 2-1-1図「犯罪者処遇の概要」</a>（法務省）</li>
+        <li><a href="https://www.moj.go.jp/hisho/saihanboushi/r07/html/ns124000.html">令和7年版再犯防止推進白書「出所受刑者の2年以内再入率」</a>（法務省）</li>
+        <li><a href="https://www.moj.go.jp/content/001472580.pdf">矯正統計 令和7年 結果の概要</a>（法務省）</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- データ（人） ---------- */
+var D = {
+  total: 782735,        // 検察 終局処理
+  nonpros: 494018,      // 不起訴
+  kisoYuyo: 429432,     //   うち起訴猶予
+  family: 49647,        // 家庭裁判所送致
+  ryaku: 158783,        // 略式請求
+  kohan: 80287,         // 公判請求
+  fine: 157785,         // 罰金 156,550 + 科料 1,235
+  yuyo: 30354,          // 全部執行猶予
+  jikkei: 15234,        // 有期実刑 15,221 + 無期 10 + 死刑 2 + 拘留 1
+  muzai: 96,
+  other: 332,           // 免訴・公訴棄却など
+  nyusho: 14822,        // 入所受刑者
+  stock: 34084,         // 受刑者（令和7年 1日平均）
+  kari: 9448,           // 仮釈放
+  manki: 5480,          // 満期釈放
+  ichibu: 112,          // 一部執行猶予の実刑部分の刑期終了
+  reKari: 0.096,        // 2年以内再入率（仮釈放）
+  reManki: 0.208        // 2年以内再入率（満期釈放）
+};
+D.ryakuDiff = D.ryaku - D.fine;                                         // 998
+D.kohanDiff = D.kohan - (D.yuyo + D.jikkei + D.muzai + D.other);        // 34,271
+
+var UNIT = 100, YEAR = 60, SPEED = 2.2, PR = 0.1, GRAV = 7.5, POOL_Y = -2;
+var K_R = 1.5 / Math.sqrt(D.total / UNIT);
+function rOf(people) { return Math.max(0.135, K_R * Math.sqrt(people / UNIT)); }
+function fmt(n) { return Math.round(n).toLocaleString('ja-JP'); }
+
+var css = getComputedStyle(document.documentElement);
+function tok(name) { return css.getPropertyValue(name).trim(); }
+var COL = { d1: tok('--d1'), d2: tok('--d2'), d3: tok('--d3'), d4: tok('--d4'), acq: tok('--acq'), etc: tok('--etc') };
+var BG = tok('--bg');
+
+/* 行き先ごとの定義。tag は強調表示の単位、col は色 */
+var FATES = {
+  nonpros:   { n: D.nonpros,   col: 'd1',  route: ['main', 'nonpros'], end: 'fall' },
+  family:    { n: D.family,    col: 'd1',  route: ['main', 'family'], end: 'fall' },
+  fine:      { n: D.fine,      col: 'd2',  route: ['main', 'ryaku'], end: 'fall' },
+  ryakuDiff: { n: D.ryakuDiff, col: 'etc', route: ['main', 'ryaku'], end: 'fall', gate: true },
+  yuyo:      { n: D.yuyo,      col: 'd3',  route: ['main', 'kohanA', 'kohanB', 'yuyo'], end: 'fall' },
+  jikkei:    { n: D.jikkei,    col: 'd4',  route: ['main', 'kohanA', 'kohanB', 'jikkei'], end: 'tank' },
+  other:     { n: D.other,     col: 'etc', route: ['main', 'kohanA', 'kohanB', 'other'], end: 'fall' },
+  muzai:     { n: D.muzai,     col: 'acq', route: ['main', 'kohanA', 'kohanB', 'muzai'], end: 'fall' },
+  kohanDiff: { n: D.kohanDiff, col: 'etc', route: ['main', 'kohanA'], end: 'fade' }
+};
+/* 断面の帯の重み（年あたり人数） */
+var W = {};
+Object.keys(FATES).forEach(function (k) { W[k] = FATES[k].n; });
+W.kariOut = D.kari * (1 - D.reKari);  W.kariRe = D.kari * D.reKari;
+W.mankiOut = D.manki * (1 - D.reManki) + D.ichibu;  W.mankiRe = D.manki * D.reManki;
+W.loop = W.kariRe + W.mankiRe;
+
+/* ---------- 表と凡例（3Dが動かなくても読める） ---------- */
+(function buildTable() {
+  var rows = [
+    ['g', '検察の終局処理（延べ）', D.total],
+    ['r', '不起訴', D.nonpros], ['r', '　うち起訴猶予', D.kisoYuyo],
+    ['r', '家庭裁判所送致', D.family],
+    ['r', '略式請求', D.ryaku], ['r', '公判請求', D.kohan],
+    ['g', '裁判確定', D.fine + D.yuyo + D.jikkei + D.muzai + D.other],
+    ['r', '罰金・科料', D.fine], ['r', '全部執行猶予', D.yuyo],
+    ['r', '実刑（無期10、死刑2、拘留1を含む）', D.jikkei],
+    ['r', '無罪', D.muzai], ['r', 'その他（免訴・公訴棄却など）', D.other],
+    ['g', '刑事施設', null],
+    ['r', '入所', D.nyusho], ['r', '仮釈放', D.kari], ['r', '満期釈放', D.manki],
+    ['r', '一部執行猶予の実刑部分の刑期終了', D.ichibu]
+  ];
+  var tb = document.getElementById('tbody');
+  rows.forEach(function (r) {
+    var tr = document.createElement('tr');
+    if (r[0] === 'g') tr.className = 'grp';
+    var a = document.createElement('td'); a.textContent = r[1];
+    var b = document.createElement('td'); b.className = 'num'; b.textContent = r[2] == null ? '' : fmt(r[2]);
+    var c = document.createElement('td'); c.className = 'num';
+    c.textContent = r[2] == null ? '' : (r[2] / UNIT >= 10 ? fmt(r[2] / UNIT) : (r[2] / UNIT).toFixed(1));
+    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c); tb.appendChild(tr);
+  });
+})();
+
+var hlTags = null;       // 強調中の tag の集合（null なら全部）
+var hlOwner = null;      // 固定している要素
+var hoverOwner = null;
+var hlItems = [];
+function applyHL() {
+  var o = hoverOwner || hlOwner;
+  hlTags = o ? o._tags : null;
+  hlItems.forEach(function (el) { el.classList.toggle('on', el === hlOwner); el.setAttribute('aria-pressed', el === hlOwner ? 'true' : 'false'); });
+}
+function wireHL(el, tags) {
+  el._tags = tags; hlItems.push(el);
+  el.setAttribute('aria-pressed', 'false');
+  el.addEventListener('mouseenter', function () { hoverOwner = el; applyHL(); });
+  el.addEventListener('mouseleave', function () { hoverOwner = null; applyHL(); });
+  el.addEventListener('focus', function () { hoverOwner = el; applyHL(); });
+  el.addEventListener('blur', function () { hoverOwner = null; applyHL(); });
+  el.addEventListener('click', function () { hlOwner = (hlOwner === el) ? null : el; applyHL(); });
+}
+(function buildLegend() {
+  var items = [
+    ['d1', '不起訴・家裁送致', D.nonpros + D.family, ['nonpros', 'family']],
+    ['d2', '罰金・科料', D.fine, ['fine']],
+    ['d3', '全部執行猶予', D.yuyo, ['yuyo']],
+    ['d4', '実刑（刑事施設へ）', D.jikkei, ['jikkei', 'kari', 'manki', 're']],
+    ['acq', '無罪', D.muzai, ['muzai']],
+    ['etc', 'その他・数え方の差', D.other + D.ryakuDiff + D.kohanDiff, ['other', 'ryakuDiff', 'kohanDiff']]
+  ];
+  var ul = document.getElementById('legend');
+  items.forEach(function (it) {
+    var li = document.createElement('li');
+    var b = document.createElement('button'); b.type = 'button';
+    var i = document.createElement('i'); i.style.background = COL[it[0]];
+    var t = document.createElement('span'); t.textContent = it[1];
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = fmt(it[2]) + '人';
+    b.appendChild(i); b.appendChild(t); b.appendChild(n); li.appendChild(b); ul.appendChild(li);
+    wireHL(b, it[3]);
+  });
+})();
+
+/* ---------- 3D ---------- */
+if (!window.THREE) { document.getElementById('nogl').style.display = 'flex'; return; }
+var THREE = window.THREE;
+var stage = document.getElementById('stage');
+var canvas = document.getElementById('gl');
+var renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); }
+catch (e) { document.getElementById('nogl').style.display = 'flex'; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(new THREE.Color(BG), 1);
+
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(38, 1.6, 0.5, 600);
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+var sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(-10, 30, 20); scene.add(sun);
+
+function V(x, y, z) { return new THREE.Vector3(x, y, z); }
+var UP = V(0, 1, 0);
+
+/* 円の左端から x までの面積の割合と、その逆関数 */
+function discF(x) { return 0.5 + (x * Math.sqrt(1 - x * x) + Math.asin(x)) / Math.PI; }
+function discFinv(f) { var lo = -1, hi = 1; for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (discF(m) < f) lo = m; else hi = m; } return (lo + hi) / 2; }
+function sampleDisc(x0, x1) {
+  for (var k = 0; k < 80; k++) { var x = x0 + Math.random() * (x1 - x0), y = Math.random() * 2 - 1; if (x * x + y * y <= 1) return [x, y]; }
+  return [(x0 + x1) / 2, 0];
+}
+
+/* 管：曲線を弧長で等間隔に取り直し、位置と断面の軸（N, B）を表にしておく */
+var PIPES = {};
+function Pipe(name, pts, people, opt) {
+  opt = opt || {};
+  this.name = name;
+  this.r = opt.r || rOf(people);
+  var curve = opt.curve || new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  this.curve = curve;
+  var t0 = opt.t0 == null ? 0 : opt.t0, t1 = opt.t1 == null ? 1 : opt.t1;
+  var M = 400, raw = [], cum = [0], i;
+  for (i = 0; i <= M; i++) raw.push(curve.getPoint(t0 + (t1 - t0) * i / M));
+  for (i = 1; i <= M; i++) cum.push(cum[i - 1] + raw[i].distanceTo(raw[i - 1]));
+  this.len = cum[M];
+  var Kn = this.K = Math.max(12, Math.round(this.len * 5));
+  this.P = new Float32Array((Kn + 1) * 3); this.N = new Float32Array((Kn + 1) * 3);
+  this.B = new Float32Array((Kn + 1) * 3); this.T = new Float32Array((Kn + 1) * 3);
+  var j = 0, pts2 = [];
+  for (i = 0; i <= Kn; i++) {
+    var d = this.len * i / Kn;
+    while (j < M - 1 && cum[j + 1] < d) j++;
+    var u = (d - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]);
+    pts2.push(raw[j].clone().lerp(raw[j + 1], u));
+  }
+  for (i = 0; i <= Kn; i++) {
+    var a = pts2[Math.max(0, i - 1)], b = pts2[Math.min(Kn, i + 1)];
+    var T = b.clone().sub(a).normalize();
+    var N = new THREE.Vector3().crossVectors(UP, T);
+    if (N.lengthSq() < 1e-4) N.set(0, 0, -1);
+    N.normalize();
+    var Bv = new THREE.Vector3().crossVectors(T, N).normalize();
+    this.P.set([pts2[i].x, pts2[i].y, pts2[i].z], i * 3);
+    this.N.set([N.x, N.y, N.z], i * 3); this.B.set([Bv.x, Bv.y, Bv.z], i * 3); this.T.set([T.x, T.y, T.z], i * 3);
+  }
+  this.start = pts2[0].clone(); this.end = pts2[Kn].clone();
+  this.blend = Math.min(3.5, this.len * 0.5);
+  this.strip = {};
+  if (opt.groups) this.setGroups(opt.groups);
+  PIPES[name] = this;
+}
+Pipe.prototype.setGroups = function (groups) {
+  var tot = 0, self = this;
+  groups.forEach(function (g) { g.forEach(function (k) { tot += W[k]; }); });
+  var acc = 0; this.groupMid = [];
+  groups.forEach(function (g) {
+    var w = 0; g.forEach(function (k) { w += W[k]; });
+    var x0 = discFinv(acc / tot), x1 = discFinv((acc + w) / tot);
+    if (acc === 0) x0 = -1; acc += w; if (Math.abs(acc - tot) < 1e-6) x1 = 1;
+    g.forEach(function (k) { self.strip[k] = [x0, x1]; });
+    self.groupMid.push((x0 + x1) / 2);
+  });
+};
+Pipe.prototype.vec = function (arr, i) { return V(arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]); };
+/* 親の出口の断面のうち、gi 番目の帯の中心 */
+Pipe.prototype.branchStart = function (gi) {
+  var N = this.vec(this.N, this.K);
+  return this.end.clone().addScaledVector(N, this.groupMid[gi] * this.r * 0.9);
+};
+Pipe.prototype.sNear = function (pt) {
+  var best = 0, bd = 1e9;
+  for (var i = 0; i <= this.K; i++) { var d = this.vec(this.P, i).distanceToSquared(pt); if (d < bd) { bd = d; best = i; } }
+  return this.len * best / this.K;
+};
+
+/* ---------- 配管の形 ---------- */
+var SRC = { x0: -24.6, x1: -20, y0: 8.4, y1: 13, z0: -2.3, z1: 2.3, water: 12.3 };
+var TANK = { x0: 16.5, x1: 21.5, y0: 1.5, y1: 5.6, z0: -6.5, z1: -2.5, water: 5.0 };
+
+var main = new Pipe('main', [V(-20, 10.3, 0), V(-16, 10.15, 0), V(-12, 10, 0)], D.total, {
+  groups: [['nonpros'], ['fine', 'ryakuDiff'], ['yuyo', 'jikkei', 'other', 'muzai', 'kohanDiff'], ['family']]
+});
+new Pipe('nonpros', [main.branchStart(0), V(-9, 9.6, 1.6), V(-6.5, 7.6, 4.4), V(-5, 5.2, 6.8), V(-4.2, 3.4, 8.2)], D.nonpros);
+var GATE_PT = V(0, 8, 2.5);
+var ryaku = new Pipe('ryaku', [main.branchStart(1), V(-8.5, 9.8, -0.4), V(-4, 9, 1.2), GATE_PT, V(3.5, 6.8, 4.6), V(6, 5.6, 6.6), V(7.2, 4.6, 7.8)], D.ryaku);
+var kohanPts = [main.branchStart(2), V(-8.5, 10, -1.7), V(-4, 9.8, -2.5), V(0, 9.4, -3), V(4, 8.8, -3.2), V(7, 8.4, -3.2)];
+var kohanCurve = new THREE.CatmullRomCurve3(kohanPts, false, 'centripetal');
+new Pipe('kohanA', null, D.kohan, { curve: kohanCurve, t0: 0, t1: 0.6 });
+var kohanB = new Pipe('kohanB', null, D.kohan - D.kohanDiff, { curve: kohanCurve, t0: 0.6, t1: 1, groups: [['yuyo'], ['jikkei'], ['other'], ['muzai']] });
+new Pipe('family', [main.branchStart(3), V(-10.6, 10.3, -2.8), V(-11, 10.2, -5.6), V(-11.8, 9.5, -8.4), V(-12.5, 8.6, -10.4)], D.family);
+
+new Pipe('yuyo', [kohanB.branchStart(0), V(9.5, 8, -2.5), V(11.5, 6.9, -0.6), V(13, 5.7, 1), V(13.8, 4.8, 2)], D.yuyo);
+new Pipe('jikkei', [kohanB.branchStart(1), V(10, 8.2, -3.6), V(13.5, 7.6, -4.2), V(16, 7.1, -4.5), V(17.6, 6.3, -4.5)], D.jikkei);
+new Pipe('other', [kohanB.branchStart(2), V(9.8, 8.7, -4.6), V(12.2, 8.6, -6.4), V(14.8, 8.1, -8.4)], D.other);
+new Pipe('muzai', [kohanB.branchStart(3), V(8.6, 9.4, -4.4), V(9.1, 10.4, -6.4), V(9.4, 10.9, -8.6)], D.muzai);
+
+var kari = new Pipe('kari', [V(TANK.x1, 2.7, -3.5), V(24, 2.3, -2.8), V(26.5, 1.7, -1.6), V(28, 1.3, -0.7)], D.kari, { groups: [['kariOut'], ['kariRe']] });
+new Pipe('kariOut', [kari.branchStart(0), V(29.6, 0.8, 0.5), V(30.6, 0.2, 1.5)], W.kariOut);
+var manki = new Pipe('manki', [V(TANK.x1, 2.3, -5.4), V(24, 1.9, -6.2), V(26.5, 1.4, -7.2), V(28, 1.0, -7.8)], D.manki + D.ichibu, { groups: [['mankiOut'], ['mankiRe']] });
+new Pipe('mankiOut', [manki.branchStart(0), V(29.7, 0.4, -7.6), V(30.8, -0.2, -7.2)], W.mankiOut);
+var MERGE = V(28.6, 2.0, -11.6);
+new Pipe('retA', [kari.branchStart(1), V(29.6, 1.7, -3.2), V(29.8, 1.9, -8), MERGE], W.kariRe);
+new Pipe('retB', [manki.branchStart(1), V(28.9, 1.4, -9.6), MERGE], W.mankiRe);
+new Pipe('loop', [MERGE, V(25, 2.6, -13.6), V(12, 4.6, -14.6), V(-4, 8, -14.4), V(-16, 11.4, -11.6), V(-21.6, 13.6, -6), V(-22.3, 14.0, -1.5), V(-22.3, 13.4, 0)], W.loop);
+
+ryaku.gateS = ryaku.sNear(GATE_PT);
+
+/* ---------- 管・水槽の見た目 ---------- */
+var glassMat = new THREE.MeshPhongMaterial({ color: new THREE.Color(tok('--glass')), transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, shininess: 90, specular: 0xffffff });
+var rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(tok('--ink-2')), transparent: true, opacity: 0.55 });
+var inkLine = new THREE.LineBasicMaterial({ color: new THREE.Color(tok('--ink-2')), transparent: true, opacity: 0.5 });
+
+function tubeMesh(p) {
+  var R = 18, Kn = p.K, pos = new Float32Array((Kn + 1) * (R + 1) * 3), idx = [], i, j, o = 0;
+  for (i = 0; i <= Kn; i++) for (j = 0; j <= R; j++) {
+    var a = j / R * Math.PI * 2, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r;
+    pos[o++] = p.P[i * 3] + p.N[i * 3] * c + p.B[i * 3] * s;
+    pos[o++] = p.P[i * 3 + 1] + p.N[i * 3 + 1] * c + p.B[i * 3 + 1] * s;
+    pos[o++] = p.P[i * 3 + 2] + p.N[i * 3 + 2] * c + p.B[i * 3 + 2] * s;
+  }
+  for (i = 0; i < Kn; i++) for (j = 0; j < R; j++) {
+    var q = i * (R + 1) + j; idx.push(q, q + R + 1, q + 1, q + 1, q + R + 1, q + R + 2);
+  }
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, glassMat);
+}
+function ringAt(p, s, extra, thick, mat) {
+  var i = Math.round(s / p.len * p.K);
+  var g = new THREE.TorusGeometry(p.r + extra, thick, 8, 40);
+  var m = new THREE.Mesh(g, mat || rimMat);
+  m.position.copy(p.vec(p.P, i));
+  m.quaternion.setFromUnitVectors(V(0, 0, 1), p.vec(p.T, i));
+  return m;
+}
+Object.keys(PIPES).forEach(function (k) { scene.add(tubeMesh(PIPES[k])); });
+['nonpros', 'family', 'ryaku', 'yuyo', 'other', 'muzai', 'kariOut', 'mankiOut', 'jikkei', 'loop'].forEach(function (k) {
+  var p = PIPES[k]; scene.add(ringAt(p, p.len, 0.03, 0.035));
+});
+var gateMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(tok('--ink')) });
+scene.add(ringAt(ryaku, ryaku.gateS, 0.16, 0.07, gateMat));
+scene.add(ringAt(PIPES.kohanA, PIPES.kohanA.len, 0.16, 0.07, gateMat));
+
+function glassBox(b, withWater) {
+  var w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0;
+  var g = new THREE.BoxGeometry(w, h, d);
+  var m = new THREE.Mesh(g, glassMat); m.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); scene.add(m);
+  var e = new THREE.LineSegments(new THREE.EdgesGeometry(g), inkLine); e.position.copy(m.position); scene.add(e);
+  if (withWater) {
+    var hw = b.water - b.y0;
+    var wm = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, hw, d - 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(tok('--glass')), transparent: true, opacity: 0.13, depthWrite: false }));
+    wm.position.set((b.x0 + b.x1) / 2, b.y0 + hw / 2, (b.z0 + b.z1) / 2); scene.add(wm);
+  }
+}
+glassBox(SRC, true); glassBox(TANK, true);
+function chamber(pt, r) { var m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), glassMat); m.position.copy(pt); scene.add(m); }
+chamber(main.end, main.r * 1.12); chamber(kohanB.end, kohanB.r * 1.5); chamber(kari.end, kari.r * 1.6); chamber(manki.end, manki.r * 1.6); chamber(MERGE, 0.24);
+
+/* 足もとの浅いプール */
+(function () {
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(74, 34), new THREE.MeshBasicMaterial({ color: 0xd3e5e8 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(3, POOL_Y - 0.5, -3); scene.add(floor);
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(74, 34), new THREE.MeshBasicMaterial({ color: 0xa9d3dc, transparent: true, opacity: 0.45, depthWrite: false }));
+  water.rotation.x = -Math.PI / 2; water.position.set(3, POOL_Y, -3); scene.add(water);
+  var edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(74, 0.5, 34)), inkLine);
+  edge.position.set(3, POOL_Y - 0.25, -3); scene.add(edge);
+  /* 水槽の脚 */
+  [[TANK.x0, TANK.z0], [TANK.x1, TANK.z0], [TANK.x0, TANK.z1], [TANK.x1, TANK.z1], [SRC.x0, SRC.z0], [SRC.x1, SRC.z0], [SRC.x0, SRC.z1], [SRC.x1, SRC.z1]].forEach(function (c, i) {
+    var top = i < 4 ? TANK.y0 : SRC.y0;
+    var g = new THREE.BufferGeometry().setFromPoints([V(c[0], top, c[1]), V(c[0], POOL_Y - 0.5, c[1])]);
+    scene.add(new THREE.Line(g, inkLine));
+  });
+})();
+
+/* ---------- 粒 ---------- */
+var MAXP = 7000;
+var ballGeo = new THREE.SphereGeometry(PR, 10, 8);
+var balls = new THREE.InstancedMesh(ballGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXP);
+balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+balls.setColorAt(0, new THREE.Color(1, 1, 1));
+balls.frustumCulled = false;
+scene.add(balls);
+var RGB = {}; Object.keys(COL).forEach(function (k) { var c = new THREE.Color(COL[k]); RGB[k] = [c.r, c.g, c.b]; });
+var DIM = (function () { var c = new THREE.Color(0xc4d9dd); return [c.r, c.g, c.b]; })();
+
+var parts = [], tankList = [];
+var tmp = { x: 0, y: 0, z: 0, i: 0 };
+
+function enterPipe(p, pipe, key, cx, cy, cz) {
+  p.pipe = pipe; p.s = 0;
+  var st = pipe.strip[key] || [-1, 1];
+  var o = sampleDisc(st[0], st[1]);
+  var rr = Math.max(0.01, pipe.r - PR * 0.95);
+  p.ox = o[0] * rr; p.oy = o[1] * rr;
+  p.cx = cx; p.cy = cy; p.cz = cz;      // 管の始点から見た、入ってきた位置
+}
+function spawn(fateKey) {
+  if (parts.length >= MAXP) return;
+  var f = FATES[fateKey];
+  var p = { mode: 'pipe', fate: fateKey, key: fateKey, tag: fateKey, col: f.col, route: f.route, ri: 0, end: f.end, gate: !!f.gate, scale: 1, fading: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+  var sx = SRC.x0 + 0.4 + Math.random() * (SRC.x1 - SRC.x0 - 0.8);
+  var sy = SRC.y0 + 0.3 + Math.random() * (SRC.water - SRC.y0 - 0.6);
+  var sz = SRC.z0 + 0.4 + Math.random() * (SRC.z1 - SRC.z0 - 0.8);
+  enterPipe(p, main, fateKey, sx - main.start.x, sy - main.start.y, sz - main.start.z);
+  p.s = -Math.random() * 1.2;
+  parts.push(p);
+}
+function place(p) {
+  var pipe = p.pipe, s = Math.max(0, p.s);
+  var f = Math.min(s / pipe.len, 1) * pipe.K, i = Math.floor(f); if (i >= pipe.K) i = pipe.K - 1;
+  var u = f - i, a = i * 3, b = a + 3, P = pipe.P, N = pipe.N, B = pipe.B;
+  var w = Math.min(1, s / pipe.blend); w = w * w * (3 - 2 * w);
+  var ox = N[a] * p.ox + B[a] * p.oy, oy = N[a + 1] * p.ox + B[a + 1] * p.oy, oz = N[a + 2] * p.ox + B[a + 2] * p.oy;
+  p.x = P[a] + (P[b] - P[a]) * u + p.cx + (ox - p.cx) * w;
+  p.y = P[a + 1] + (P[b + 1] - P[a + 1]) * u + p.cy + (oy - p.cy) * w;
+  p.z = P[a + 2] + (P[b + 2] - P[a + 2]) * u + p.cz + (oz - p.cz) * w;
+  if (p.s < 0) { p.x = pipe.start.x + p.cx; p.y = pipe.start.y + p.cy; p.z = pipe.start.z + p.cz; }
+}
+function startFall(p, pipe) {
+  var k = pipe.K * 3;
+  p.mode = 'fall'; p.vx = pipe.T[k] * SPEED; p.vy = pipe.T[k + 1] * SPEED; p.vz = pipe.T[k + 2] * SPEED;
+}
+function inBoxXZ(p, b, m) { return p.x > b.x0 + m && p.x < b.x1 - m && p.z > b.z0 + m && p.z < b.z1 - m; }
+
+var reAcc = { kari: Math.random(), manki: Math.random() };
+function release(kind) {
+  if (!tankList.length) return;
+  var pipe = kind === 'kari' ? kari : manki, best = -1, bd = 1e9;
+  for (var t = 0; t < 8; t++) {
+    var i = Math.floor(Math.random() * tankList.length), q = tankList[i];
+    var d = (q.x - pipe.start.x) * (q.x - pipe.start.x) + (q.y - pipe.start.y) * (q.y - pipe.start.y) + (q.z - pipe.start.z) * (q.z - pipe.start.z);
+    if (d < bd) { bd = d; best = i; }
+  }
+  var p = tankList[best]; tankList[best] = tankList[tankList.length - 1]; tankList.pop();
+  var back = false;
+  if (kind === 'kari') { reAcc.kari += D.reKari; if (reAcc.kari >= 1) { reAcc.kari -= 1; back = true; } }
+  else if (kind === 'manki') { reAcc.manki += D.reManki; if (reAcc.manki >= 1) { reAcc.manki -= 1; back = true; } }
+  var base = kind === 'kari' ? 'kari' : 'manki';
+  p.mode = 'pipe'; p.ri = 0; p.end = back ? 'absorb' : 'fall';
+  p.route = back ? [base, base === 'kari' ? 'retA' : 'retB', 'loop'] : [base, base + 'Out'];
+  p.key = base + (back ? 'Re' : 'Out'); p.tag = back ? 're' : base;
+  enterPipe(p, pipe, p.key, p.x - pipe.start.x, p.y - pipe.start.y, p.z - pipe.start.z);
+}
+
+function step(dt) {
+  var i, p, pipe;
+  for (i = parts.length - 1; i >= 0; i--) {
+    p = parts[i];
+    var dead = false;
+    if (p.mode === 'pipe') {
+      pipe = p.pipe; p.s += SPEED * dt;
+      if (p.fading) { p.scale -= dt / 0.7; if (p.scale <= 0) dead = true; }
+      if (p.gate && !p.fading && pipe === ryaku && p.s >= ryaku.gateS) p.fading = true;
+      if (!dead && p.s >= pipe.len) {
+        var over = p.s - pipe.len; p.s = pipe.len; place(p);
+        if (p.ri < p.route.length - 1) {
+          p.ri++; var nx = PIPES[p.route[p.ri]];
+          enterPipe(p, nx, p.key, p.x - nx.start.x, p.y - nx.start.y, p.z - nx.start.z); p.s = over; place(p);
+        } else if (p.end === 'fade') { p.fading = true; startFall(p, pipe); p.mode = 'drift'; }
+        else { startFall(p, pipe); }
+      } else if (!dead) place(p);
+    } else if (p.mode === 'drift') {          // 継ぎ目で消える粒：そのまま少し進んで消える
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.scale -= dt / 0.7; if (p.scale <= 0) dead = true;
+    } else if (p.mode === 'fall') {
+      p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.end === 'tank' && p.y < TANK.water - 0.15 && inBoxXZ(p, TANK, 0)) {
+        p.mode = 'tank'; p.tag = 'jikkei'; p.vx *= 0.3; p.vy *= 0.25; p.vz *= 0.3; tankList.push(p);
+      } else if (p.end === 'absorb' && p.y < SRC.water - 0.2) { p.mode = 'sink'; }
+      else if (p.y < POOL_Y) { p.y = POOL_Y; p.mode = 'sink'; }
+    } else if (p.mode === 'sink') {
+      p.scale -= dt / 0.35; if (p.scale <= 0) dead = true;
+    } else if (p.mode === 'tank') {
+      var cx = (TANK.x0 + TANK.x1) / 2, cz = (TANK.z0 + TANK.z1) / 2;
+      p.vx += ((Math.random() - 0.5) * 1.6 - (p.z - cz) * 0.05) * dt;
+      p.vz += ((Math.random() - 0.5) * 1.6 + (p.x - cx) * 0.05) * dt;
+      p.vy += (Math.random() - 0.5) * 1.2 * dt;
+      var dmp = Math.pow(0.35, dt); p.vx *= dmp; p.vy *= dmp; p.vz *= dmp;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      var m = PR + 0.05;
+      if (p.x < TANK.x0 + m) { p.x = TANK.x0 + m; p.vx = Math.abs(p.vx); } if (p.x > TANK.x1 - m) { p.x = TANK.x1 - m; p.vx = -Math.abs(p.vx); }
+      if (p.z < TANK.z0 + m) { p.z = TANK.z0 + m; p.vz = Math.abs(p.vz); } if (p.z > TANK.z1 - m) { p.z = TANK.z1 - m; p.vz = -Math.abs(p.vz); }
+      if (p.y < TANK.y0 + m) { p.y = TANK.y0 + m; p.vy = Math.abs(p.vy); } if (p.y > TANK.water - m) { p.y = TANK.water - m; p.vy = -Math.abs(p.vy); }
+    }
+    if (dead) { parts[i] = parts[parts.length - 1]; parts.pop(); }
+  }
+}
+
+/* 年あたりの粒数どおりに、端数を貯めながら出す */
+var acc = {}; Object.keys(FATES).forEach(function (k) { acc[k] = Math.random(); });
+var relAcc = { kari: Math.random(), manki: Math.random(), ichibu: 0.3 };
+var simT = 0;
+function emit(dt) {
+  var k;
+  for (k in FATES) { acc[k] += FATES[k].n / UNIT / YEAR * dt; while (acc[k] >= 1) { acc[k] -= 1; spawn(k); } }
+  relAcc.kari += D.kari / UNIT / YEAR * dt; while (relAcc.kari >= 1) { relAcc.kari -= 1; release('kari'); }
+  relAcc.manki += D.manki / UNIT / YEAR * dt; while (relAcc.manki >= 1) { relAcc.manki -= 1; release('manki'); }
+  relAcc.ichibu += D.ichibu / UNIT / YEAR * dt; while (relAcc.ichibu >= 1) { relAcc.ichibu -= 1; release('ichibu'); }
+}
+function advance(dt) { emit(dt); step(dt); simT += dt; }
+
+/* 水槽に今いる人たち */
+function fillTank() {
+  var n = Math.round(D.stock / UNIT) - tankList.length;
+  for (var i = 0; i < n; i++) {
+    var p = { mode: 'tank', fate: 'jikkei', key: 'jikkei', tag: 'jikkei', col: 'd4', route: [], ri: 0, end: 'fall', gate: false, scale: 1, fading: false,
+      x: TANK.x0 + 0.2 + Math.random() * (TANK.x1 - TANK.x0 - 0.4), y: TANK.y0 + 0.2 + Math.random() * (TANK.water - TANK.y0 - 0.4), z: TANK.z0 + 0.2 + Math.random() * (TANK.z1 - TANK.z0 - 0.4),
+      vx: 0, vy: 0, vz: 0, ox: 0, oy: 0, cx: 0, cy: 0, cz: 0, s: 0, pipe: null };
+    parts.push(p); tankList.push(p);
+  }
+}
+fillTank();
+/* 開いた時点で管が満ちているよう、先に40秒ぶん流しておく */
+(function prewarm() { for (var i = 0; i < 800; i++) advance(0.05); fillTank(); acc.muzai = 0.86; simT = 0; })();
+
+function draw() {
+  var M = balls.instanceMatrix.array, C = balls.instanceColor.array, n = Math.min(parts.length, MAXP), i, p, o, c, s, on;
+  for (i = 0; i < n; i++) {
+    p = parts[i]; o = i * 16;
+    on = !hlTags || hlTags.indexOf(p.tag) >= 0;
+    s = p.scale * (on ? 1 : 0.6);
+    M[o] = s; M[o + 1] = 0; M[o + 2] = 0; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = s; M[o + 6] = 0; M[o + 7] = 0;
+    M[o + 8] = 0; M[o + 9] = 0; M[o + 10] = s; M[o + 11] = 0; M[o + 12] = p.x; M[o + 13] = p.y; M[o + 14] = p.z; M[o + 15] = 1;
+    c = on ? RGB[p.col] : DIM; C[i * 3] = c[0]; C[i * 3 + 1] = c[1]; C[i * 3 + 2] = c[2];
+  }
+  balls.count = n; balls.instanceMatrix.needsUpdate = true; balls.instanceColor.needsUpdate = true;
+}
+
+/* ---------- ラベル ---------- */
+var labels = [];
+function addLabel(pos, name, value, unit, detail, col, tags, pri) {
+  var el = document.createElement('button'); el.type = 'button'; el.className = 'lab';
+  var n = document.createElement('span'); n.className = 'lab-n';
+  if (col) { var dot = document.createElement('i'); dot.style.background = COL[col]; n.appendChild(dot); }
+  n.appendChild(document.createTextNode(name)); el.appendChild(n);
+  if (value != null) { var v = document.createElement('span'); v.className = 'lab-v'; v.textContent = value; var sm = document.createElement('small'); sm.textContent = unit || '人'; v.appendChild(sm); el.appendChild(v); }
+  if (detail) { var d = document.createElement('span'); d.className = 'lab-d'; d.textContent = detail; el.appendChild(d); }
+  document.getElementById('labels').appendChild(el);
+  wireHL(el, tags);
+  labels.push({ el: el, pos: pos, pri: pri == null ? 5 : pri, w: 0, h: 0 });
+}
+function pct(n) { return (n / D.total * 100).toFixed(1) + '%'; }
+function above(p, dy) { return p.end.clone().add(V(0, p.r + (dy || 0.7), 0)); }
+var ALL = null;
+addLabel(V(-22.3, 14.6, 1.2), '検察の終局処理（延べ）', fmt(D.total), '人', '1年間に検察が処理した人数。事件単位の延べ人員で、少年を含みます。', null, ['nonpros', 'family', 'fine', 'ryakuDiff', 'yuyo', 'jikkei', 'other', 'muzai', 'kohanDiff'], 0);
+addLabel(above(PIPES.nonpros), '不起訴', fmt(D.nonpros), '人', '全体の' + pct(D.nonpros) + '。うち起訴猶予が' + fmt(D.kisoYuyo) + '人。', 'd1', ['nonpros'], 1);
+addLabel(above(PIPES.family), '家庭裁判所送致', fmt(D.family), '人', '全体の' + pct(D.family) + '。少年の手続きへ進みます。', 'd1', ['family'], 7);
+addLabel(above(PIPES.ryaku), '罰金・科料', fmt(D.fine), '人', '略式請求は' + fmt(D.ryaku) + '人（延べ）。確定した罰金は156,550人、科料は1,235人。', 'd2', ['fine'], 2);
+addLabel(V(-3.8, 10.8, -2.5), '公判請求', fmt(D.kohan), '人', '全体の' + pct(D.kohan) + '。公開の法廷での審理を求める起訴です。', null, ['yuyo', 'jikkei', 'other', 'muzai', 'kohanDiff'], 6);
+addLabel(V(2.4, 10.2, -3.1), '数え方の継ぎ目', null, null, 'ここから先は裁判が確定した人数。検察の延べ人員とは数え方も時期も違い、公判で' + fmt(D.kohanDiff) + '、略式で' + fmt(D.ryakuDiff) + 'の差が出ます。灰色の粒はここで消えます。', 'etc', ['kohanDiff', 'ryakuDiff'], 11);
+addLabel(above(PIPES.yuyo), '全部執行猶予', fmt(D.yuyo), '人', 'うち保護観察付きは1,496人。', 'd3', ['yuyo'], 4);
+addLabel(above(PIPES.muzai, 0.8), '無罪', fmt(D.muzai), '人', '1粒に満たない人数です。約1分に1粒だけ流れます。', 'acq', ['muzai'], 5);
+addLabel(above(PIPES.other, 0.5), 'その他', fmt(D.other), '人', '免訴、公訴棄却、管轄違い、刑の免除。', 'etc', ['other'], 12);
+addLabel(V(21.2, 7.2, -4.5), '刑事施設に入所', fmt(D.nyusho), '人', '実刑の確定は' + fmt(D.jikkei) + '人（無期10、死刑2、拘留1を含む）。水槽の中は受刑者 約' + (D.stock / 10000).toFixed(1) + '万人（令和7年の1日平均）。', 'd4', ['jikkei'], 3);
+addLabel(above(PIPES.kariOut), '仮釈放', fmt(D.kari), '人', '2年以内に再入するのは9.6%。', 'd4', ['kari'], 8);
+addLabel(above(PIPES.mankiOut), '満期釈放', fmt(D.manki), '人', '2年以内に再入するのは20.8%。ほかに一部執行猶予の実刑部分の刑期終了が112人。', 'd4', ['manki'], 9);
+addLabel(V(-16, 12.9, -11.6), '2年以内に再入', '9.6〜20.8', '%', '仮釈放は9.6%、満期釈放は20.8%（令和5年に出所した人）。入口の水槽へ戻します。', 'd4', ['re'], 10);
+
+var pv = new THREE.Vector3(), order = null;
+function hit(a, b) { return a[0] < b[2] + 3 && a[2] > b[0] - 3 && a[1] < b[3] + 3 && a[3] > b[1] - 3; }
+function placeLabels() {
+  var w = stage.clientWidth, h = stage.clientHeight, i, L, placed = [];
+  if (!order) { order = labels.slice().sort(function (a, b) { return a.pri - b.pri; }); }
+  for (i = 0; i < order.length; i++) {
+    L = order[i]; pv.copy(L.pos).project(camera);
+    if (pv.z > 1 || pv.z < -1) { L.el.style.visibility = 'hidden'; continue; }
+    if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+    var x = (pv.x * 0.5 + 0.5) * w, y = (-pv.y * 0.5 + 0.5) * h;
+    var keep = (L.el === hlOwner || L.el === hoverOwner);
+    var box = [x - L.w / 2, y - 7 - L.h, x + L.w / 2, y - 7], clash = false;
+    if (!keep) for (var j = 0; j < placed.length; j++) if (hit(box, placed[j])) { clash = true; break; }
+    if (clash || box[2] < 0 || box[0] > w || box[3] < 0 || box[1] > h) { L.el.style.visibility = 'hidden'; continue; }
+    placed.push(box);
+    L.el.style.visibility = 'visible';
+    L.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-100%) translateY(-7px)';
+  }
+}
+
+/* ---------- カメラと操作 ---------- */
+var controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 8; controls.maxDistance = 220;
+var TARGET = V(3.2, 4.4, -3);
+var TANK_C = V((TANK.x0 + TANK.x1) / 2, 3.4, (TANK.z0 + TANK.z1) / 2);
+/* 視点のプリセット。half は画面の横に収めたい幅の半分、vhalf は縦に収めたい高さの半分 */
+var VIEWS = {
+  naname:   function (tall) { return tall ? { t: TARGET, dir: V(-1, 0.5, 0.3), half: 21, vhalf: 13 } : { t: TARGET, dir: V(0.02, 0.36, 1), half: 35, vhalf: 13 }; },
+  yoko:     function () { return { t: V(3.2, 6.0, -3), dir: V(0, 0.03, 1), half: 34, vhalf: 10.5 }; },
+  ue:       function () { return { t: V(3.2, 4.4, -3), dir: V(0, 1, 0.002), half: 37, vhalf: 18 }; },
+  iriguchi: function () { return { t: V(2, 4.6, -3), dir: V(-1, 0.6, 0.25), half: 20, vhalf: 14 }; },
+  tank:     function () { return { t: TANK_C, dir: V(0.5, 0.32, 1), dist: 17 }; }
+};
+function viewPose(name) {
+  var aspect = camera.aspect, v = VIEWS[name](aspect < 1), tan = Math.tan(camera.fov * Math.PI / 360);
+  var dist = v.dist || Math.max(v.half / (tan * aspect), v.vhalf / tan);
+  dist = Math.max(controls.minDistance, Math.min(controls.maxDistance - 10, dist));
+  return { t: v.t.clone(), dir: v.dir.clone().normalize(), dist: dist };
+}
+var activeView = 'naname', tween = null;
+var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var viewBtns = Array.prototype.slice.call(document.querySelectorAll('#viewSeg button'));
+function markView(name) { activeView = name; viewBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-view') === name ? 'true' : 'false'); }); }
+function setPose(t, dir, dist) { controls.target.copy(t); camera.position.copy(t).addScaledVector(dir, dist); camera.lookAt(t); }
+function goView(name, instant) {
+  var p = viewPose(name); markView(name);
+  if (instant || reduced) { tween = null; setPose(p.t, p.dir, p.dist); controls.update(); return; }
+  var off = camera.position.clone().sub(controls.target);
+  tween = { t0: performance.now(), dur: 900, tA: controls.target.clone(), dA: off.clone().normalize(), rA: off.length(), tB: p.t, dB: p.dir, rB: p.dist };
+}
+var twT = new THREE.Vector3(), twD = new THREE.Vector3();
+function runTween(now) {
+  if (!tween) return;
+  var k = Math.min(1, (now - tween.t0) / tween.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  twT.lerpVectors(tween.tA, tween.tB, e); twD.lerpVectors(tween.dA, tween.dB, e);
+  if (twD.lengthSq() < 1e-6) twD.copy(tween.dB); twD.normalize();
+  setPose(twT, twD, tween.rA + (tween.rB - tween.rA) * e);
+  if (k >= 1) tween = null;
+}
+controls.addEventListener('start', function () { tween = null; markView(null); });
+function resize() {
+  var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+resize(); goView('naname', true);
+window.addEventListener('resize', function () { resize(); if (activeView) goView(activeView, true); });
+viewBtns.forEach(function (b) { b.addEventListener('click', function () { goView(b.getAttribute('data-view')); }); });
+
+var playing = !reduced;
+var speed = 1;
+var playBtn = document.getElementById('play');
+function syncPlay() { playBtn.textContent = playing ? '一時停止' : '再生'; playBtn.setAttribute('aria-pressed', playing ? 'false' : 'true'); }
+playBtn.addEventListener('click', function () { playing = !playing; syncPlay(); }); syncPlay();
+Array.prototype.forEach.call(document.querySelectorAll('#speedSeg button'), function (b) {
+  b.addEventListener('click', function () {
+    speed = +b.getAttribute('data-speed');
+    Array.prototype.forEach.call(document.querySelectorAll('#speedSeg button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  });
+});
+var clock = document.getElementById('clock'), lastClock = '';
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) { var sub = speed, d = dt; while (sub-- > 0) advance(d); }
+  draw(); if (tween) runTween(now); else controls.update(); renderer.render(scene, camera); placeLabels();
+  var t = '1年＝60秒・経過 ' + (simT / YEAR).toFixed(1) + '年';
+  if (t !== lastClock) { clock.textContent = t; lastClock = t; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
