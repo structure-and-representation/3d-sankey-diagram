@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
 <style>
-/* 1画面の水路模型。左に3Dの水路、右に凡例・表・出典。色は「どこまで進んだか」の順序を紫1色相の濃淡で示す（茶や黒に寄る色は、管の中で汚水に見えるので使わない） */
+/* 1画面の水路模型。左に3Dの水路、右に凡例・表・出典。色は行き先の種類を3つの色相で分け、明るさはほぼそろえる（明暗は球の陰影に使うので、区別は色相に任せる。茶や黒は管の中で汚水に見えるので使わない） */
 :root{
   color-scheme: light;
   --bg:#e6f0f1;          /* 水面の淡い色（3Dの背景と同じ） */
@@ -17,11 +17,10 @@
   --ink-2:#4a5f68;
   --line:#c3d4d8;
   --glass:#5fa9bb;
-  --d1:#a08cee;          /* 不起訴・家裁送致 */
-  --d2:#8468e6;          /* 罰金・科料 */
-  --d3:#6847dc;          /* 全部執行猶予 */
-  --d4:#4b2dbd;          /* 実刑 */
-  --acq:#e0601a;         /* 無罪 */
+  --g1:#0278e7;          /* 刑を受けずに離れる：不起訴・家裁送致 */
+  --g2:#e16c10;          /* 刑を受け、施設には入らない：罰金・科料、全部執行猶予 */
+  --g3:#d4059a;          /* 施設に入る：実刑 */
+  --acq:#00786a;         /* 無罪 */
   --focus:#257de0;
   --etc:#8a9aa0;         /* その他・数え方の差 */
   --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
@@ -75,6 +74,8 @@ h2{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:var(--ink-2);font-we
 .legend button{width:100%;display:flex;gap:8px;align-items:center;border:1px solid transparent;background:transparent;border-radius:6px;padding:3px 6px;cursor:pointer;text-align:left}
 .legend button:hover,.legend button.on{border-color:var(--ink);background:#fff}
 .legend i{width:12px;height:12px;border-radius:50%;flex:none}
+.legend .t{display:flex;flex-direction:column;line-height:1.35}
+.legend .t small{font-size:11.5px;color:var(--ink-2)}
 .legend .n{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:12.5px}
 .read{margin:0;padding-left:1.2em}
 .read li{margin:1px 0}
@@ -136,7 +137,7 @@ a{color:#0b5aa8}
 
   <aside>
     <section>
-      <h2>粒の色：どこまで進んだか</h2>
+      <h2>粒の色：流れを離れるときの扱い</h2>
       <ul class="legend" id="legend"></ul>
     </section>
     <section>
@@ -216,17 +217,17 @@ function fmt(n) { return Math.round(n).toLocaleString('ja-JP'); }
 
 var css = getComputedStyle(document.documentElement);
 function tok(name) { return css.getPropertyValue(name).trim(); }
-var COL = { d1: tok('--d1'), d2: tok('--d2'), d3: tok('--d3'), d4: tok('--d4'), acq: tok('--acq'), etc: tok('--etc') };
+var COL = { g1: tok('--g1'), g2: tok('--g2'), g3: tok('--g3'), acq: tok('--acq'), etc: tok('--etc') };
 var BG = tok('--bg');
 
 /* 行き先ごとの定義。tag は強調表示の単位、col は色 */
 var FATES = {
-  nonpros:   { n: D.nonpros,   col: 'd1',  route: ['main', 'nonpros'], end: 'fall' },
-  family:    { n: D.family,    col: 'd1',  route: ['main', 'family'], end: 'fall' },
-  fine:      { n: D.fine,      col: 'd2',  route: ['main', 'ryaku'], end: 'fall' },
+  nonpros:   { n: D.nonpros,   col: 'g1',  route: ['main', 'nonpros'], end: 'fall' },
+  family:    { n: D.family,    col: 'g1',  route: ['main', 'family'], end: 'fall' },
+  fine:      { n: D.fine,      col: 'g2',  route: ['main', 'ryaku'], end: 'fall' },
   ryakuDiff: { n: D.ryakuDiff, col: 'etc', route: ['main', 'ryaku'], end: 'fall', gate: true },
-  yuyo:      { n: D.yuyo,      col: 'd3',  route: ['main', 'kohanA', 'kohanB', 'yuyo'], end: 'fall' },
-  jikkei:    { n: D.jikkei,    col: 'd4',  route: ['main', 'kohanA', 'kohanB', 'jikkei'], end: 'tank' },
+  yuyo:      { n: D.yuyo,      col: 'g2',  route: ['main', 'kohanA', 'kohanB', 'yuyo'], end: 'fall' },
+  jikkei:    { n: D.jikkei,    col: 'g3',  route: ['main', 'kohanA', 'kohanB', 'jikkei'], end: 'tank' },
   other:     { n: D.other,     col: 'etc', route: ['main', 'kohanA', 'kohanB', 'other'], end: 'fall' },
   muzai:     { n: D.muzai,     col: 'acq', route: ['main', 'kohanA', 'kohanB', 'muzai'], end: 'fall' },
   kohanDiff: { n: D.kohanDiff, col: 'etc', route: ['main', 'kohanA'], end: 'fade' }
@@ -285,22 +286,22 @@ function wireHL(el, tags) {
 }
 (function buildLegend() {
   var items = [
-    ['d1', '不起訴・家裁送致', D.nonpros + D.family, ['nonpros', 'family']],
-    ['d2', '罰金・科料', D.fine, ['fine']],
-    ['d3', '全部執行猶予', D.yuyo, ['yuyo']],
-    ['d4', '実刑（刑事施設へ）', D.jikkei, ['jikkei', 'kari', 'manki', 're']],
-    ['acq', '無罪', D.muzai, ['muzai']],
-    ['etc', 'その他・数え方の差', D.other + D.ryakuDiff + D.kohanDiff, ['other', 'ryakuDiff', 'kohanDiff']]
+    ['g1', '刑を受けずに離れる', '不起訴・家裁送致', D.nonpros + D.family, ['nonpros', 'family']],
+    ['g2', '刑を受け、施設には入らない', '罰金・科料、全部執行猶予', D.fine + D.yuyo, ['fine', 'yuyo']],
+    ['g3', '施設に入る', '実刑', D.jikkei, ['jikkei', 'kari', 'manki', 're']],
+    ['acq', '無罪', '', D.muzai, ['muzai']],
+    ['etc', 'その他・数え方の差', '', D.other + D.ryakuDiff + D.kohanDiff, ['other', 'ryakuDiff', 'kohanDiff']]
   ];
   var ul = document.getElementById('legend');
   items.forEach(function (it) {
     var li = document.createElement('li');
     var b = document.createElement('button'); b.type = 'button';
     var i = document.createElement('i'); i.style.background = COL[it[0]];
-    var t = document.createElement('span'); t.textContent = it[1];
-    var n = document.createElement('span'); n.className = 'n'; n.textContent = fmt(it[2]) + '人';
+    var t = document.createElement('span'); t.className = 't'; t.textContent = it[1];
+    if (it[2]) { var sub = document.createElement('small'); sub.textContent = it[2]; t.appendChild(sub); }
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = fmt(it[3]) + '人';
     b.appendChild(i); b.appendChild(t); b.appendChild(n); li.appendChild(b); ul.appendChild(li);
-    wireHL(b, it[3]);
+    wireHL(b, it[4]);
   });
 })();
 
@@ -623,7 +624,7 @@ function advance(dt) { emit(dt); step(dt); simT += dt; }
 function fillTank() {
   var n = Math.round(D.stock / UNIT) - tankList.length;
   for (var i = 0; i < n; i++) {
-    var p = { mode: 'tank', fate: 'jikkei', key: 'jikkei', tag: 'jikkei', col: 'd4', route: [], ri: 0, end: 'fall', gate: false, scale: 1, fading: false,
+    var p = { mode: 'tank', fate: 'jikkei', key: 'jikkei', tag: 'jikkei', col: 'g3', route: [], ri: 0, end: 'fall', gate: false, scale: 1, fading: false,
       x: TANK.x0 + 0.2 + Math.random() * (TANK.x1 - TANK.x0 - 0.4), y: TANK.y0 + 0.2 + Math.random() * (TANK.water - TANK.y0 - 0.4), z: TANK.z0 + 0.2 + Math.random() * (TANK.z1 - TANK.z0 - 0.4),
       vx: 0, vy: 0, vz: 0, ox: 0, oy: 0, cx: 0, cy: 0, cz: 0, s: 0, pipe: null };
     parts.push(p); tankList.push(p);
@@ -663,18 +664,18 @@ function pct(n) { return (n / D.total * 100).toFixed(1) + '%'; }
 function above(p, dy) { return p.end.clone().add(V(0, p.r + (dy || 0.7), 0)); }
 var ALL = null;
 addLabel(V(-22.3, 14.6, 1.2), '検察の終局処理（延べ）', fmt(D.total), '人', '1年間に検察が処理した人数。事件単位の延べ人員で、少年を含みます。', null, ['nonpros', 'family', 'fine', 'ryakuDiff', 'yuyo', 'jikkei', 'other', 'muzai', 'kohanDiff'], 0);
-addLabel(above(PIPES.nonpros), '不起訴', fmt(D.nonpros), '人', '全体の' + pct(D.nonpros) + '。うち起訴猶予が' + fmt(D.kisoYuyo) + '人。', 'd1', ['nonpros'], 1);
-addLabel(above(PIPES.family), '家庭裁判所送致', fmt(D.family), '人', '全体の' + pct(D.family) + '。少年の手続きへ進みます。', 'd1', ['family'], 7);
-addLabel(above(PIPES.ryaku), '罰金・科料', fmt(D.fine), '人', '略式請求は' + fmt(D.ryaku) + '人（延べ）。確定した罰金は156,550人、科料は1,235人。', 'd2', ['fine'], 2);
+addLabel(above(PIPES.nonpros), '不起訴', fmt(D.nonpros), '人', '全体の' + pct(D.nonpros) + '。うち起訴猶予が' + fmt(D.kisoYuyo) + '人。', 'g1', ['nonpros'], 1);
+addLabel(above(PIPES.family), '家庭裁判所送致', fmt(D.family), '人', '全体の' + pct(D.family) + '。少年の手続きへ進みます。', 'g1', ['family'], 7);
+addLabel(above(PIPES.ryaku), '罰金・科料', fmt(D.fine), '人', '略式請求は' + fmt(D.ryaku) + '人（延べ）。確定した罰金は156,550人、科料は1,235人。', 'g2', ['fine'], 2);
 addLabel(V(-3.8, 10.8, -2.5), '公判請求', fmt(D.kohan), '人', '全体の' + pct(D.kohan) + '。公開の法廷での審理を求める起訴です。', null, ['yuyo', 'jikkei', 'other', 'muzai', 'kohanDiff'], 6);
 addLabel(V(2.4, 10.2, -3.1), '数え方の継ぎ目', null, null, 'ここから先は裁判が確定した人数。検察の延べ人員とは数え方も時期も違い、公判で' + fmt(D.kohanDiff) + '、略式で' + fmt(D.ryakuDiff) + 'の差が出ます。灰色の粒はここで消えます。', 'etc', ['kohanDiff', 'ryakuDiff'], 11);
-addLabel(above(PIPES.yuyo), '全部執行猶予', fmt(D.yuyo), '人', 'うち保護観察付きは1,496人。', 'd3', ['yuyo'], 4);
+addLabel(above(PIPES.yuyo), '全部執行猶予', fmt(D.yuyo), '人', 'うち保護観察付きは1,496人。', 'g2', ['yuyo'], 4);
 addLabel(above(PIPES.muzai, 0.8), '無罪', fmt(D.muzai), '人', '1粒に満たない人数です。約1分に1粒だけ流れます。', 'acq', ['muzai'], 5);
 addLabel(above(PIPES.other, 0.5), 'その他', fmt(D.other), '人', '免訴、公訴棄却、管轄違い、刑の免除。', 'etc', ['other'], 12);
-addLabel(V(21.2, 7.2, -4.5), '刑事施設に入所', fmt(D.nyusho), '人', '実刑の確定は' + fmt(D.jikkei) + '人（無期10、死刑2、拘留1を含む）。水槽の中は受刑者 約' + (D.stock / 10000).toFixed(1) + '万人（令和7年の1日平均）。', 'd4', ['jikkei'], 3);
-addLabel(above(PIPES.kariOut), '仮釈放', fmt(D.kari), '人', '2年以内に再入するのは9.6%。', 'd4', ['kari'], 8);
-addLabel(above(PIPES.mankiOut), '満期釈放', fmt(D.manki), '人', '2年以内に再入するのは20.8%。ほかに一部執行猶予の実刑部分の刑期終了が112人。', 'd4', ['manki'], 9);
-addLabel(V(-16, 12.9, -11.6), '2年以内に再入', '9.6〜20.8', '%', '仮釈放は9.6%、満期釈放は20.8%（令和5年に出所した人）。入口の水槽へ戻します。', 'd4', ['re'], 10);
+addLabel(V(21.2, 7.2, -4.5), '刑事施設に入所', fmt(D.nyusho), '人', '実刑の確定は' + fmt(D.jikkei) + '人（無期10、死刑2、拘留1を含む）。水槽の中は受刑者 約' + (D.stock / 10000).toFixed(1) + '万人（令和7年の1日平均）。', 'g3', ['jikkei'], 3);
+addLabel(above(PIPES.kariOut), '仮釈放', fmt(D.kari), '人', '2年以内に再入するのは9.6%。', 'g3', ['kari'], 8);
+addLabel(above(PIPES.mankiOut), '満期釈放', fmt(D.manki), '人', '2年以内に再入するのは20.8%。ほかに一部執行猶予の実刑部分の刑期終了が112人。', 'g3', ['manki'], 9);
+addLabel(V(-16, 12.9, -11.6), '2年以内に再入', '9.6〜20.8', '%', '仮釈放は9.6%、満期釈放は20.8%（令和5年に出所した人）。入口の水槽へ戻します。', 'g3', ['re'], 10);
 
 var pv = new THREE.Vector3(), order = null;
 function hit(a, b) { return a[0] < b[2] + 3 && a[2] > b[0] - 3 && a[1] < b[3] + 3 && a[3] > b[1] - 3; }
