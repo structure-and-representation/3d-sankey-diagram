@@ -89,7 +89,6 @@ const mats = {};
 const UP = new THREE.Vector3(0, 1, 0);
 function V(x, y, z) { return new THREE.Vector3(x, y, z); }
 const SHADOW_EXT = 42;
-let look = 'photo';           // 'photo'：papercraft のレンズ（ぼかし・色補正）／'plate'：そのまま描く
 const sfx = new PaperSound({ spacing: 0.12, spacingJitter: 0.1, maxVoices: 6, volume: 0.8 });
 let soundOn = true;
 
@@ -651,11 +650,6 @@ function show(id) {
   if (!reduced) { sim.fold(); sim.rise(); $('labels').classList.add('hide'); }
 }
 let playing = true, speed = 1, lastClock = '';
-function setLook(l) {
-  look = l;
-  mats.page.map = l === 'plate' ? null : pagePaper.map; mats.page.color.set(l === 'plate' ? '#f4efe6' : '#ffffff'); mats.page.needsUpdate = true;
-  document.querySelectorAll('#lookSeg button').forEach((b) => b.setAttribute('aria-pressed', b.getAttribute('data-look') === l ? 'true' : 'false'));
-}
 export function start() {
   reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   playing = !reduced;
@@ -675,15 +669,13 @@ export function start() {
   playBtn.addEventListener('click', () => { playing = !playing; syncPlay(); }); syncPlay();
   const sp = Array.from(document.querySelectorAll('#speedSeg button'));
   sp.forEach((b) => b.addEventListener('click', () => { speed = +b.getAttribute('data-speed'); sp.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); }));
-  document.querySelectorAll('#lookSeg button').forEach((b) => b.addEventListener('click', () => setLook(b.getAttribute('data-look'))));
   $('filmBtn').addEventListener('click', () => { sfx.unlock(); if (film) endFilm(false); else startFilm(); });
   $('riseBtn').addEventListener('click', () => { sfx.unlock(); if (film) endFilm(false); sim.fold(); sim.rise(); $('labels').classList.add('hide'); });
   const sb = $('soundBtn');
   sb.addEventListener('click', () => { soundOn = !soundOn; sfx.setMuted(!soundOn); if (soundOn) sfx.unlock(); sb.textContent = soundOn ? '音：あり' : '音：なし'; sb.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); });
 
-  /* 検証用：?t=秒 で時間を進めた静止画、?film=秒 で映像のその時刻、?look=plate、?view=名前 */
+  /* 検証用：?t=秒 で時間を進めた静止画、?film=秒 で映像のその時刻、?view=名前 */
   const Q = new URLSearchParams(location.search);
-  if (Q.get('look')) setLook(Q.get('look'));
   if (Q.get('view')) goView(Q.get('view'), true);
   if (Q.has('t') || Q.has('film')) {
     if (Q.has('film')) { startFilm(); film.t = 0; }
@@ -705,8 +697,7 @@ export function start() {
     }
     sim.discs.visible = sim.riseDone() || !!film && film.t > 4.2;
     sim.draw();
-    if (look === 'photo') { post.focus.copy(controls.target); post.render(now / 1000); }
-    else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
+    post.focus.copy(controls.target); post.render(now / 1000);
     if (frameNo++ % 20 === 0) sim.updateLive();
     placeLabels(sim);
     const t = '1年＝' + sim.YEAR + '秒・経過 ' + (sim.simT / sim.YEAR).toFixed(1) + '年';
