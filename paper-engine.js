@@ -43,7 +43,7 @@ function resetHL() { hlTags = null; hlOwner = null; hoverOwner = null; hlItems =
 /* ---------- ページの文字まわり ---------- */
 function particlesText(ds, v) { const n = v / ds.unit; return n >= 10 ? Suiro.fmt(n) : n.toFixed(1); }
 function renderChrome(ds) {
-  document.title = ds.title.replace('水路', '紙の水路') + '｜3Dサンキーの水路（紙の版）';
+  document.title = ds.title.replace('水路', '紙の水路') + '｜3Dサンキー・ダイアグラム水路（ペーパークラフト版）';
   $('dsTitle').textContent = ds.title.replace('水路', '紙の水路');
   $('dsLead').textContent = ds.lead;
   $('gl').setAttribute('aria-label', ds.aria.replace('3Dの模型', '紙の3D模型'));

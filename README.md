@@ -29,7 +29,7 @@
 - `engine.js`：管・水槽・粒・ラベル・視点を受け持つ共通の仕組み
 - `datasets/*.js`：テーマごとの定義。数値、出典、注意書き、配管の形、ラベルを1ファイルにまとめています
 
-### 紙の版（`paper.html`）
+### ペーパークラフト版（`paper.html`）
 
 同じデータと配置を、紙を切って折った模型として描き直した版です。公開ページ: https://3d-sankey-diagram.structure-and-representation.com/paper.html
 

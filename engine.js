@@ -40,7 +40,7 @@ function resetHL() { hlTags = null; hlOwner = null; hoverOwner = null; hlItems =
 /* ---------- ページの文字まわり（3Dが動かなくても読める） ---------- */
 function particlesText(ds, v) { var n = v / ds.unit; return n >= 10 ? Suiro.fmt(n) : n.toFixed(1); }
 function renderChrome(ds) {
-  document.title = ds.title + '｜3Dサンキーの水路';
+  document.title = ds.title + '｜3Dサンキー・ダイアグラム水路';
   $('dsTitle').textContent = ds.title;
   $('dsLead').textContent = ds.lead;
   $('gl').setAttribute('aria-label', ds.aria);
