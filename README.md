@@ -29,7 +29,18 @@
 - `engine.js`：管・水槽・粒・ラベル・視点を受け持つ共通の仕組み
 - `datasets/*.js`：テーマごとの定義。数値、出典、注意書き、配管の形、ラベルを1ファイルにまとめています
 
-テーマを足すときは、`datasets/` にファイルを追加して `Suiro.define('名前', { ... })` で登録し、`index.html` の末尾で読み込みます。`build(api)` の中で、水槽（`api.box`）、管（`api.pipe`）、行き先（`api.fate`）、水槽からの放出（`api.release`）、ラベル（`api.label`）を宣言します。
+### 紙の版（`paper.html`）
+
+同じデータと配置を、紙を切って折った模型として描き直した版です。公開ページ: https://3d-sankey-diagram.structure-and-representation.com/paper.html
+
+- 管は紙を U 字に折った樋、水槽は窓を切り抜いた紙の箱、粒は色紙の円盤です。樋は平らなので、帯の幅が量に比例します。
+- 部品はページから順に起き上がり、そのときに紙の音が鳴ります（ボタンを押したあと）。「映像で見る」は4ショット・24秒のカメラ台本です。
+- 「図版（色そのまま）」に切り替えると、ぼかしと色補正を外して描きます。
+- `paper.html`：ページの枠とスタイル（データセットは `datasets/*.js` を共用）
+- `paper-engine.js`：`engine.js` のシミュレーションをそのまま使い、描画だけを紙の部品に置き換えた仕組み。three.js（r187）を ES modules で読み込みます
+- `lib/papercraft/`：[xikhar/papercraft](https://github.com/xikhar/papercraft)（MIT）の紙の材質・影・レンズ・動き・音の部品。ライセンスは同じフォルダの `LICENSE`
+
+テーマを足すときは、`datasets/` にファイルを追加して `Suiro.define('名前', { ... })` で登録し、`index.html` と `paper.html` の末尾で読み込みます。`build(api)` の中で、水槽（`api.box`）、管（`api.pipe`）、行き先（`api.fate`）、水槽からの放出（`api.release`）、ラベル（`api.label`）を宣言します。
 
 ## データ
 
